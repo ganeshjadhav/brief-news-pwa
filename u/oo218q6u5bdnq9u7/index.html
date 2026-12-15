@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
+    <title>BriefOfToday</title>
+    <meta name="description" content="The day's news, in brief. The stories that matter, from sources you trust, with a credibility score on each." />
+    <meta name="theme-color" content="#0F766E" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Brief" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="referrer" content="no-referrer" />
+    <script>
+      // Runs before the app. The same page is served at the app's address and at /u/<user>/ (a share link, with the passcode after #).
+      (function () {
+        var path = location.pathname;
+        var at = path.indexOf('/u/');
+        // ./pwa.sh build writes the app's path here (for example /brief-news-pwa). The guess below is only for a page opened without the build.
+        var base = '/brief-news-pwa';
+        if (base.indexOf('__') === 0) base = at >= 0 ? path.slice(0, at) : path.replace(/\/(index\.html)?$/, '');
+        window.__BRIEF_BASE__ = base;
+        // A share link (/u/<user>/#PASSCODE), or the same thing kept on the app's own address (/#<user>:<PASSCODE>). The user and
+        // passcode are kept for this page load. In a browser tab the address becomes the app's own address with the link after
+        // the #, which the app's screens ignore, so that "Add to Home Screen" saves the whole link (an iPhone icon keeps the address
+        // that was showing) and the installed app opens already signed in. Once running as the installed app, the plain address is shown.
+        var installed = false;
+        try { installed = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); } catch (e) {}
+        var who = '', pass = '';
+        try {
+          var h = decodeURIComponent((location.hash || '').slice(1));
+          var m = at >= 0 ? /^\/u\/([a-z0-9]{8,32})\/?$/.exec(path.slice(at)) : null;
+          if (m && h) { who = m[1]; pass = h; }
+          else { var k = /^([a-z0-9]{8,32}):([A-Za-z0-9-]{10,})$/.exec(h); if (k) { who = k[1]; pass = k[2]; } }
+        } catch (e) {}
+        if (who && pass) {
+          try { sessionStorage.setItem('brief.pwa.link', JSON.stringify({ user: who, passcode: pass })); } catch (e) {}
+          history.replaceState(null, '', base + '/' + (installed ? '' : '#' + who + ':' + pass));
+        } else if (at >= 0) {
+          history.replaceState(null, '', base + '/');
+        }
+        function link(rel, href) { var l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); }
+        // Opened from a share link in a browser: the manifest the browser reads at "Add to Home Screen" starts the installed app at
+        // this very link, so the installed app is signed in from its first launch and never asks for the passcode.
+        var manifestHref = base + '/manifest.webmanifest';
+        if (who && pass && !installed && window.Blob && window.URL && URL.createObjectURL) {
+          try {
+            var o = location.origin + base + '/';
+            var mf = {
+              name: 'BriefOfToday', short_name: 'Brief', id: o, start_url: o + '#' + who + ':' + pass, scope: o, display: 'standalone',
+              orientation: 'portrait', background_color: '#F3F4F6', theme_color: '#0F766E',
+              icons: [
+                { src: o + 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                { src: o + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                { src: o + 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+              ]
+            };
+            manifestHref = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' }));
+          } catch (e) {}
+        }
+        link('manifest', manifestHref);
+        link('apple-touch-icon', base + '/apple-touch-icon.png');
+        // The database engine (SQLite as WebAssembly) loads beside the app.
+        window.__briefSqlReady = new Promise(function (resolve) {
+          var s = document.createElement('script');
+          s.src = base + '/sql-wasm.js';
+          s.onload = s.onerror = function () { resolve(); };
+          document.head.appendChild(s);
+        });
+        // The service worker lets the installed app open without a connection (public/sw.js).
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register(base + '/sw.js', { scope: base + '/' }).catch(function () {});
+          });
+        }
+      })();
+    </script>
+    <!-- The react-native-web recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      html,
+      body {
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+      }
+      /* A phone held sideways: the app is made for upright, so it asks for that. */
+      #turn-upright {
+        display: none;
+      }
+      @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+        #turn-upright {
+          position: fixed;
+          inset: 0;
+          z-index: 2147483647;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 24px;
+          text-align: center;
+          background: #f1f5f6;
+          color: #1f2a37;
+          font: 600 18px -apple-system, system-ui, sans-serif;
+        }
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <meta name="theme-color" content="#0F766E">
+<link rel="icon" href="/brief-news-pwa/favicon.ico"/></head>
+  <body>
+    <noscript> You need to enable JavaScript to run BriefOfToday. </noscript>
+    <div id="root"></div>
+    <div id="turn-upright">Please turn your phone upright to use BriefOfToday.</div>
+    <script>
+      // iPhone ignores the viewport limit on zoom; stop pinch zoom and double-tap zoom here.
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      document.addEventListener("gesturechange", function (e) { e.preventDefault(); });
+      var lastTouch = 0;
+      document.addEventListener("touchend", function (e) { var n = Date.now(); if (n - lastTouch < 300) e.preventDefault(); lastTouch = n; }, { passive: false });
+    </script>
+  <script src="/brief-news-pwa/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js" defer></script><script src="/brief-news-pwa/_expo/static/js/web/__common-5ae5aac08dbde7b03e4609cdadc60d51.js" defer></script><script src="/brief-news-pwa/_expo/static/js/web/entry-b7c0f49c34aad71d583967cd1b178928.js" defer></script>
+</body>
+</html>
