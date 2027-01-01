@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>BriefOfToday</title>
+    <meta name="description" content="The day's news, in brief. The stories that matter, from sources you trust, with a credibility score on each." />
+    <meta name="theme-color" content="#0F766E" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Brief" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="referrer" content="no-referrer" />
+    <script>
+      // Runs before the app. The same page is served at the app's address and at /u/<user>/ (a share link, with the passcode after #).
+      (function () {
+        var path = location.pathname;
+        var at = path.indexOf('/u/');
+        // ./pwa.sh build writes the app's path here (for example /brief-news-pwa). The guess below is only for a page opened without the build.
+        var base = '/brief-news-pwa';
+        if (base.indexOf('__') === 0) base = at >= 0 ? path.slice(0, at) : path.replace(/\/(index\.html)?$/, '');
+        window.__BRIEF_BASE__ = base;
+        // A share link: keep the user and passcode for this one page load, then show the plain address (so the passcode is not in
+        // the address bar, the history, or the icon that "Add to Home Screen" makes).
+        if (at >= 0) {
+          var m = /^\/u\/([a-z0-9]{8,32})\/?$/.exec(path.slice(at));
+          if (m) {
+            var pass = '';
+            try { pass = decodeURIComponent((location.hash || '').slice(1)); } catch (e) {}
+            try { if (pass) sessionStorage.setItem('brief.pwa.link', JSON.stringify({ user: m[1], passcode: pass })); } catch (e) {}
+            history.replaceState(null, '', base + '/');
+          }
+        }
+        function link(rel, href) { var l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); }
+        link('manifest', base + '/manifest.webmanifest');
+        link('apple-touch-icon', base + '/apple-touch-icon.png');
+        // The database engine (SQLite as WebAssembly) loads beside the app.
+        window.__briefSqlReady = new Promise(function (resolve) {
+          var s = document.createElement('script');
+          s.src = base + '/sql-wasm.js';
+          s.onload = s.onerror = function () { resolve(); };
+          document.head.appendChild(s);
+        });
+        // The service worker lets the installed app open without a connection (public/sw.js).
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register(base + '/sw.js', { scope: base + '/' }).catch(function () {});
+          });
+        }
+      })();
+    </script>
+    <!-- The react-native-web recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  <meta name="theme-color" content="#0F766E">
+<link rel="icon" href="/brief-news-pwa/favicon.ico"/></head>
+  <body>
+    <noscript> You need to enable JavaScript to run BriefOfToday. </noscript>
+    <div id="root"></div>
+  <script src="/brief-news-pwa/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js" defer></script><script src="/brief-news-pwa/_expo/static/js/web/__common-960f16a3ef25c1d138f704bd02438eee.js" defer></script><script src="/brief-news-pwa/_expo/static/js/web/entry-7743f9ec2bf236883b34fd69c72fb30e.js" defer></script>
+</body>
+</html>
